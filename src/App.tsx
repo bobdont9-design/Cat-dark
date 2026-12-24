@@ -36,7 +36,7 @@ import { AmbientCanvas, type AmbientCanvasHandle } from './components/AmbientCan
 import { BoardView } from './components/BoardView';
 import { PieceMiniPreview, TrayView } from './components/TrayView';
 import { CornerBranches, TitleEmblem } from './components/TitleEmblem';
-import { LifePawIcon, SoundIcon } from './components/HudIcons';
+import { FullscreenIcon, LifePawIcon, SoundIcon } from './components/HudIcons';
 import { GameOverModal, PauseModal, RulesModal, VictoryModal } from './components/GameModals';
 
 const STORAGE_BEST_SCORE = 'tenilap_best_score_v1';
@@ -84,6 +84,7 @@ export default function App() {
   const [gameState, setGameState] = useState<GameState>('title');
   const [showRules, setShowRules] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [level, setLevel] = useState(1);
   const [totalScore, setTotalScore] = useState(0);
@@ -216,6 +217,44 @@ export default function App() {
   const handleToggleMute = useCallback(() => {
     const next = audioEngine.toggleMute();
     setMuted(next);
+  }, []);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      const doc = document as Document & { webkitFullscreenElement?: Element | null };
+      setIsFullscreen(Boolean(doc.fullscreenElement || doc.webkitFullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
+    };
+  }, []);
+
+  const handleToggleFullscreen = useCallback(() => {
+    try {
+      const doc = document as Document & {
+        webkitFullscreenElement?: Element | null;
+        webkitExitFullscreen?: () => Promise<void> | void;
+      };
+      const el = document.documentElement as HTMLElement & {
+        webkitRequestFullscreen?: () => Promise<void> | void;
+      };
+      if (doc.fullscreenElement || doc.webkitFullscreenElement) {
+        if (doc.exitFullscreen) {
+          Promise.resolve(doc.exitFullscreen()).catch(() => {});
+        } else if (doc.webkitExitFullscreen) {
+          doc.webkitExitFullscreen();
+        }
+      } else if (el.requestFullscreen) {
+        Promise.resolve(el.requestFullscreen()).catch(() => {});
+      } else if (el.webkitRequestFullscreen) {
+        el.webkitRequestFullscreen();
+      }
+    } catch {
+      // Ignore fullscreen denial inside restricted iframes
+    }
   }, []);
 
   const handleTriggerHint = useCallback(() => {
@@ -543,6 +582,11 @@ export default function App() {
         return;
       }
 
+      if (e.key === 'f' || e.key === 'F' || e.key === 'а' || e.key === 'А') {
+        handleToggleFullscreen();
+        return;
+      }
+
       if (gameState === 'title') {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
@@ -630,6 +674,7 @@ export default function App() {
     hoverAnchor,
     startLevel,
     handleToggleMute,
+    handleToggleFullscreen,
     handleTriggerHint,
     attemptPlacePiece,
   ]);
@@ -683,6 +728,21 @@ export default function App() {
       {/* Title Screen */}
       {gameState === 'title' && (
         <main className="relative z-10 w-full max-w-5xl px-5 sm:px-8 h-full flex flex-col justify-between py-6 sm:py-8">
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={(e) => {
+              e.currentTarget.blur();
+              handleToggleFullscreen();
+            }}
+            aria-label={isFullscreen ? 'Выйти из полного экрана (F)' : 'На весь экран (F)'}
+            title={isFullscreen ? 'Выйти из полного экрана (F)' : 'На весь экран (F)'}
+            className="fixed top-4 right-4 z-20 w-10 h-10 rounded-full bg-[#1e1b18] hover:bg-[#2a2520] flex items-center justify-center transition-colors cursor-pointer"
+            style={{ boxShadow: 'inset 0 1px 0 rgba(232,204,158,0.18), 0 0 0 1.5px rgba(128,108,82,0.55), 0 4px 10px rgba(0,0,0,0.65)' }}
+          >
+            <FullscreenIcon active={isFullscreen} className="w-5 h-5" />
+          </button>
+
           <div className="flex-1 flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-14 min-h-0">
             {/* Calm negative-space Title Emblem & primary CTA */}
             <div className="flex flex-col items-center lg:items-start text-center lg:text-left">
@@ -752,19 +812,19 @@ export default function App() {
           </div>
 
           <p className="text-center text-xs sm:text-sm text-[#9c8d77]/85 tracking-wide">
-            Перетаскивание или клик · H Подсказка · P Пауза · M Звук
+            Перетаскивание или клик · H Подсказка · F Полный экран · P Пауза · M Звук
           </p>
         </main>
       )}
 
       {/* Active Gameplay Shell — Powered by the user's gothic painted sprite sheet */}
       {gameState !== 'title' && (
-        <main className="relative z-10 w-full max-w-[560px] h-full flex flex-col items-center justify-between px-3 sm:px-5 pb-3 sm:pb-4 pt-0">
+        <main className="relative z-10 w-full max-w-[560px] sm:max-w-[620px] h-full flex flex-col items-center justify-between px-3 sm:px-5 pb-3 sm:pb-4 pt-0">
           {/* Top HUD: Score wood plaque (left) · Hanging Level shield (center) · Lives capsule & iron buttons (right) */}
-          <header className="w-full grid grid-cols-[1fr_auto_1fr] items-start gap-1.5 sm:gap-2 shrink-0">
+          <header className="w-full flex items-start justify-between gap-1.5 sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-2 shrink-0">
             {/* Score wooden banner */}
-            <div className="pt-2 sm:pt-2.5 justify-self-start">
-              <div className="relative w-[114px] sm:w-[152px] h-[38px] sm:h-[44px] flex flex-col items-center justify-center px-3">
+            <div className="pt-2 sm:pt-2.5 sm:justify-self-start shrink-0">
+              <div className="relative w-[106px] sm:w-[144px] h-[36px] sm:h-[44px] flex flex-col items-center justify-center px-2.5 sm:px-3">
                 <img
                   src={UI_SPRITES.plaqueScore}
                   alt=""
@@ -786,7 +846,7 @@ export default function App() {
             </div>
 
             {/* Center hanging Level shield banner */}
-            <div className="relative w-[86px] sm:w-[98px] h-[62px] sm:h-[70px] flex flex-col items-center justify-center pb-1.5 justify-self-center">
+            <div className="relative w-[80px] sm:w-[94px] h-[58px] sm:h-[68px] flex flex-col items-center justify-center pb-1.5 sm:justify-self-center shrink-0">
               <img
                 src={UI_SPRITES.plaqueLevel}
                 alt=""
@@ -794,12 +854,12 @@ export default function App() {
                 aria-hidden="true"
                 className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none drop-shadow-[0_8px_16px_rgba(0,0,0,0.78)]"
               />
-              <span className="relative z-10 text-[10px] sm:text-[11px] font-semibold text-[#dec08c] leading-none">
+              <span className="relative z-10 text-[9px] sm:text-[11px] font-semibold text-[#dec08c] leading-none">
                 Уровень
               </span>
               <span
                 data-testid="level-value"
-                className="relative z-10 font-display text-2xl sm:text-[26px] font-bold text-[#fff2d6] tabular-nums leading-none mt-0.5"
+                className="relative z-10 font-display text-xl sm:text-[26px] font-bold text-[#fff2d6] tabular-nums leading-none mt-0.5"
                 style={{ textShadow: '0 2px 5px rgba(0,0,0,0.92)' }}
               >
                 {levelConfig.level}
@@ -807,9 +867,9 @@ export default function App() {
             </div>
 
             {/* Right lives capsule + real circular iron buttons */}
-            <div className="pt-2 sm:pt-2.5 flex items-center gap-1 sm:gap-1.5 justify-self-end">
+            <div className="pt-2 sm:pt-2.5 flex items-center gap-1 sm:gap-1 sm:justify-self-end shrink-0">
               <div
-                className="relative w-[78px] sm:w-[96px] h-[34px] sm:h-[40px] flex items-center justify-center gap-0.5 sm:gap-1 px-2"
+                className="relative w-[74px] sm:w-[82px] h-[32px] sm:h-[36px] flex items-center justify-center gap-0.5 px-1.5 sm:px-2"
                 aria-label={`Жизни: ${lives} из 3`}
                 data-testid="lives-value"
               >
@@ -820,9 +880,9 @@ export default function App() {
                   aria-hidden="true"
                   className="absolute inset-0 w-full h-full object-fill pointer-events-none select-none drop-shadow-[0_4px_10px_rgba(0,0,0,0.72)]"
                 />
-                <div className="relative z-10 flex items-center gap-0.5 sm:gap-1">
+                <div className="relative z-10 flex items-center gap-0.5">
                   {[0, 1, 2].map((i) => (
-                    <LifePawIcon key={i} filled={i < lives} className="w-4 h-4 sm:w-5 sm:h-5" />
+                    <LifePawIcon key={i} filled={i < lives} className="w-4 h-4 sm:w-[18px] sm:h-[18px]" />
                   ))}
                 </div>
               </div>
@@ -836,7 +896,7 @@ export default function App() {
                 }}
                 aria-label="Подсказка (H)"
                 title="Подсказка (H)"
-                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:scale-105 active:scale-95 transition-transform flex items-center justify-center cursor-pointer"
+                className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full hover:scale-105 active:scale-95 transition-transform flex items-center justify-center cursor-pointer"
               >
                 <img
                   src={UI_SPRITES.btnHint}
@@ -855,10 +915,25 @@ export default function App() {
                 }}
                 aria-label={muted ? 'Включить звук (M)' : 'Выключить звук (M)'}
                 title={muted ? 'Включить звук (M)' : 'Выключить звук (M)'}
-                className="hidden sm:flex w-9 h-9 rounded-full bg-[#1e1b18] hover:bg-[#2a2520] items-center justify-center transition-colors cursor-pointer"
+                className="hidden sm:flex w-8 h-8 rounded-full bg-[#1e1b18] hover:bg-[#2a2520] items-center justify-center transition-colors cursor-pointer"
                 style={{ boxShadow: 'inset 0 1px 0 rgba(232,204,158,0.18), 0 0 0 1.5px rgba(128,108,82,0.55), 0 4px 8px rgba(0,0,0,0.65)' }}
               >
                 <SoundIcon muted={muted} className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                tabIndex={-1}
+                onClick={(e) => {
+                  e.currentTarget.blur();
+                  handleToggleFullscreen();
+                }}
+                aria-label={isFullscreen ? 'Выйти из полного экрана (F)' : 'На весь экран (F)'}
+                title={isFullscreen ? 'Выйти из полного экрана (F)' : 'На весь экран (F)'}
+                className="hidden sm:flex w-8 h-8 rounded-full bg-[#1e1b18] hover:bg-[#2a2520] items-center justify-center transition-colors cursor-pointer"
+                style={{ boxShadow: 'inset 0 1px 0 rgba(232,204,158,0.18), 0 0 0 1.5px rgba(128,108,82,0.55), 0 4px 8px rgba(0,0,0,0.65)' }}
+              >
+                <FullscreenIcon active={isFullscreen} className="w-4 h-4" />
               </button>
 
               <button
@@ -870,7 +945,7 @@ export default function App() {
                 }}
                 aria-label="Настройки и пауза (P)"
                 title="Настройки и пауза (P)"
-                className="relative w-9 h-9 sm:w-10 sm:h-10 rounded-full hover:scale-105 active:scale-95 transition-transform flex items-center justify-center cursor-pointer"
+                className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-full hover:scale-105 active:scale-95 transition-transform flex items-center justify-center cursor-pointer"
               >
                 <img
                   src={UI_SPRITES.btnSettings}
@@ -1026,7 +1101,9 @@ export default function App() {
       {gameState === 'paused' && !showRules && (
         <PauseModal
           muted={muted}
+          isFullscreen={isFullscreen}
           onToggleMute={handleToggleMute}
+          onToggleFullscreen={handleToggleFullscreen}
           onResume={() => setGameState('playing')}
           onRestart={() => startLevel(level, false)}
           onToTitle={() => {

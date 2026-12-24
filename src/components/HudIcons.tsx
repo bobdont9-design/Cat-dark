@@ -112,6 +112,35 @@ export function SoundIcon({ muted, className = 'w-5 h-5' }: { muted: boolean; cl
   );
 }
 
+/** Fullscreen expand / collapse icon in matching antique brass */
+export function FullscreenIcon({
+  active,
+  className = 'w-5 h-5',
+}: {
+  active: boolean;
+  className?: string;
+}) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" className={className} aria-hidden="true">
+      {active ? (
+        <>
+          <path d="M9 4v5H4" stroke="#e0c082" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M15 4v5h5" stroke="#e0c082" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M4 15h5v5" stroke="#e0c082" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M20 15h-5v5" stroke="#e0c082" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      ) : (
+        <>
+          <path d="M4 9V4h5" stroke="#e0c082" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M20 9V4h-5" stroke="#e0c082" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M4 15v5h5" stroke="#e0c082" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M20 15v5h-5" stroke="#e0c082" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+        </>
+      )}
+    </svg>
+  );
+}
+
 /** Whisker-like gothic scroll flanking the progress bar */
 export function WhiskerOrnament({ side }: { side: 'left' | 'right' }) {
   return (

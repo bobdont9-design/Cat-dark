@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { UI_SPRITES } from '../game/sprites';
-import { SoundIcon } from './HudIcons';
+import { FullscreenIcon, SoundIcon } from './HudIcons';
 
 function ModalFrame({
   title,
@@ -63,14 +63,18 @@ function ModalFrame({
 
 export function PauseModal({
   muted,
+  isFullscreen,
   onToggleMute,
+  onToggleFullscreen,
   onResume,
   onRestart,
   onToTitle,
   onShowRules,
 }: {
   muted: boolean;
+  isFullscreen: boolean;
   onToggleMute: () => void;
+  onToggleFullscreen: () => void;
   onResume: () => void;
   onRestart: () => void;
   onToTitle: () => void;
@@ -101,6 +105,16 @@ export function PauseModal({
         >
           <SoundIcon muted={muted} className="w-5 h-5" />
           <span>{muted ? 'Звук выключен' : 'Звук включён'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={onToggleFullscreen}
+          className="w-full py-2.5 px-4 rounded-xl font-medium text-sm bg-[#221f1c] hover:bg-[#2d2925] text-[#e6dac3] transition-colors flex items-center justify-center gap-2 cursor-pointer"
+          style={{ boxShadow: '0 0 0 1px rgba(138,118,92,0.28)' }}
+        >
+          <FullscreenIcon active={isFullscreen} className="w-5 h-5" />
+          <span>{isFullscreen ? 'Выйти из полного экрана' : 'На весь экран'}</span>
         </button>
 
         <button
