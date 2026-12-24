@@ -37,6 +37,8 @@ export interface TileSpriteSpec {
   src: string;
   /** Whether the baked sprite already contains the visible number digit */
   hasBakedNumber?: boolean;
+  /** Whether the tile silhouette has pointed cat ears extending above the stone square */
+  hasCatEars?: boolean;
   /** Optional subtle CSS filter to harmonize color when reusing a carved stone motif */
   filter?: string;
 }
@@ -53,7 +55,7 @@ const FACE_BY_COLOR: Record<CatColor, string> = {
 const PAW_BY_COLOR: Record<CatColor, string> = {
   amber: './assets/sprites/tile_stone_clawpaw.png',
   sapphire: './assets/sprites/tile_sapphire_paw.png',
-  ochre: './assets/sprites/tile_ochre_paw.png',
+  ochre: './assets/sprites/tile_ochre_clawpaw_ears.png',
   rose: './assets/sprites/tile_rose_deep_paw.png',
   verdigris: './assets/sprites/tile_verdigris_paw.png',
   plum: './assets/sprites/tile_plum_paw.png',
@@ -69,32 +71,68 @@ const BASE_BY_COLOR: Record<CatColor, string> = {
 };
 
 export function resolveTileSprite(
-  cell: Pick<BoardCell, 'color' | 'motif' | 'faceVariant' | 'badgeNumber'>
+  cell: Pick<BoardCell, 'color' | 'motif' | 'faceVariant' | 'badgeNumber'>,
+  variantSeed = 0
 ): TileSpriteSpec {
   const { color, motif, faceVariant, badgeNumber } = cell;
+  const v = Math.abs(Math.trunc(variantSeed));
 
-  // Cat face portraits
+  // Cat face portraits blended with new creepy cat-eared gothic mouths
   if (motif === 'face') {
-    if (color === 'amber' && faceVariant === 'lantern') {
-      return { src: badgeNumber === 3 ? './assets/sprites/cat_amber_hiss.png' : './assets/sprites/cat_amber.png' };
+    if (color === 'amber') {
+      if (v % 3 === 1) {
+        return { src: './assets/sprites/mouth_amber_grin.png', hasCatEars: true };
+      }
+      if (faceVariant === 'lantern') {
+        return {
+          src: badgeNumber === 3 && v % 2 === 0
+            ? './assets/sprites/cat_amber_hiss.png'
+            : './assets/sprites/cat_amber.png',
+        };
+      }
+      return { src: FACE_BY_COLOR.amber };
+    }
+    if (color === 'sapphire' && v % 3 === 2) {
+      return { src: './assets/sprites/mouth_sapphire_grin.png', hasCatEars: true };
     }
     if (color === 'plum') {
+      if (v % 3 === 0) return { src: './assets/sprites/mouth_plum_ears.png', hasCatEars: true };
+      if (v % 3 === 1) return { src: './assets/sprites/mouth_dark_ears.png', hasCatEars: true };
       return { src: FACE_BY_COLOR.plum, filter: 'hue-rotate(24deg) saturate(0.85) brightness(0.95)' };
     }
     return { src: FACE_BY_COLOR[color] };
   }
 
-  // Clawed / striped stone tiles
+  // Clawed, stitched, and fanged mouth stone tiles
   if (motif === 'stripes') {
-    if (color === 'amber') return { src: './assets/sprites/tile_amber_claw3.png' };
-    if (color === 'ochre') return { src: './assets/sprites/tile_ochre_stripes.png' };
-    if (color === 'rose') return { src: './assets/sprites/tile_amber_claw4.png', filter: 'hue-rotate(-36deg) saturate(0.88) brightness(0.94)' };
-    if (color === 'verdigris') return { src: './assets/sprites/tile_grey_stripes.png', filter: 'hue-rotate(115deg) saturate(1.15) brightness(0.94)' };
-    if (color === 'sapphire') return { src: './assets/sprites/tile_grey_stripes.png', filter: 'hue-rotate(185deg) saturate(1.15) brightness(0.96)' };
-    return { src: './assets/sprites/tile_grey_stripes.png', filter: 'hue-rotate(245deg) saturate(0.9) brightness(0.9)' };
+    if (color === 'amber') {
+      const m = v % 4;
+      if (m === 0) return { src: './assets/sprites/scar_amber_stitch.png' };
+      if (m === 1) return { src: './assets/sprites/mouth_amber_lips.png' };
+      if (m === 2) return { src: './assets/sprites/mouth_brown_roar.png' };
+      return { src: './assets/sprites/tile_amber_claw3.png' };
+    }
+    if (color === 'ochre') {
+      if (v % 3 === 1) return { src: './assets/sprites/mouth_stone_fangs.png' };
+      return { src: './assets/sprites/tile_ochre_stripes.png' };
+    }
+    if (color === 'rose') {
+      if (v % 2 === 0) return { src: './assets/sprites/mouth_rose_lips.png' };
+      return { src: './assets/sprites/tile_amber_claw4.png', filter: 'hue-rotate(-36deg) saturate(0.88) brightness(0.94)' };
+    }
+    if (color === 'verdigris') {
+      if (v % 2 === 0) return { src: './assets/sprites/mouth_verdigris_stitched.png' };
+      return { src: './assets/sprites/tile_grey_stripes.png', filter: 'hue-rotate(115deg) saturate(1.15) brightness(0.94)' };
+    }
+    if (color === 'sapphire') {
+      if (v % 2 === 0) return { src: './assets/sprites/mouth_sapphire_fangs.png' };
+      return { src: './assets/sprites/mouth_sapphire_grin.png', hasCatEars: true };
+    }
+    if (v % 2 === 0) return { src: './assets/sprites/mouth_plum_ears.png', hasCatEars: true };
+    return { src: './assets/sprites/mouth_dark_ears.png', hasCatEars: true };
   }
 
-  // Curled tail tiles
+  // Curled tail tiles (with occasional stone mouth variation on non-level-1 seeds)
   if (motif === 'tail') {
     if (color === 'amber') return { src: './assets/sprites/tile_amber_tail.png' };
     if (color === 'rose') return { src: './assets/sprites/tile_rose_tail.png' };
@@ -104,12 +142,30 @@ export function resolveTileSprite(
     return { src: './assets/sprites/tile_rose_tail.png', filter: 'hue-rotate(28deg) saturate(0.82) brightness(0.92)' };
   }
 
-  // Paw print tiles
+  // Paw print & vine-wrapped claw tiles
   if (motif === 'paw') {
+    if (color === 'ochre') {
+      return { src: './assets/sprites/tile_ochre_clawpaw_ears.png', hasCatEars: true };
+    }
+    if (color === 'amber' && v % 2 === 0) {
+      return { src: './assets/sprites/tile_stone_clawpaw_vines.png' };
+    }
+    if (color === 'verdigris' && v % 3 === 1) {
+      return { src: './assets/sprites/mouth_verdigris_stitched.png' };
+    }
+    if (color === 'rose' && v % 3 === 2) {
+      return { src: './assets/sprites/mouth_rose_lips.png' };
+    }
+    if (color === 'sapphire' && v % 3 === 1) {
+      return { src: './assets/sprites/mouth_sapphire_fangs.png' };
+    }
+    if (color === 'plum' && v % 3 === 1) {
+      return { src: './assets/sprites/mouth_plum_ears.png', hasCatEars: true };
+    }
     return { src: PAW_BY_COLOR[color] };
   }
 
-  // Numbered carved stone tiles (exact baked matches from the sprite sheet when available)
+  // Numbered carved stone tiles (exact baked matches from both sprite sheets)
   if (motif === 'number') {
     if (color === 'amber' && badgeNumber === 3) {
       return { src: './assets/sprites/tile_amber_3.png', hasBakedNumber: true };
@@ -118,19 +174,28 @@ export function resolveTileSprite(
       return { src: './assets/sprites/tile_sapphire_4.png', hasBakedNumber: true };
     }
     if (color === 'rose' && badgeNumber === 5) {
-      return { src: './assets/sprites/tile_rose_5.png', hasBakedNumber: true };
+      return { src: './assets/sprites/tile_rose_5_ears.png', hasBakedNumber: true, hasCatEars: true };
     }
     if (color === 'ochre' && badgeNumber === 7) {
       return { src: './assets/sprites/tile_ochre_7.png', hasBakedNumber: true };
     }
     if (color === 'verdigris' && badgeNumber === 8) {
-      return { src: './assets/sprites/tile_verdigris_8.png', hasBakedNumber: true };
+      return {
+        src: v % 2 === 0
+          ? './assets/sprites/tile_verdigris_8_vines.png'
+          : './assets/sprites/tile_verdigris_8.png',
+        hasBakedNumber: true,
+      };
     }
     // Fallback clean weathered stone base + dynamic serif numeral
     return { src: BASE_BY_COLOR[color], hasBakedNumber: false };
   }
 
-  // Blank weathered stone cell
+  // Blank weathered stone cell — mix in carved mouths & vines for visual depth
+  if (color === 'amber' && v % 3 === 0) return { src: './assets/sprites/mouth_brown_roar.png' };
+  if (color === 'ochre' && v % 3 === 0) return { src: './assets/sprites/mouth_stone_fangs.png' };
+  if (color === 'plum' && v % 2 === 0) return { src: './assets/sprites/mouth_dark_ears.png', hasCatEars: true };
+  if (color === 'verdigris' && v % 3 === 0) return { src: './assets/sprites/mouth_verdigris_stitched.png' };
   return { src: BASE_BY_COLOR[color], hasBakedNumber: false };
 }
 

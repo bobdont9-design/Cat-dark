@@ -38,19 +38,29 @@ interface BoardViewProps {
 export function BlockCellArt({
   cell,
   compact = false,
+  variantSeed = 0,
 }: {
   cell: Pick<BoardCell, 'color' | 'motif' | 'faceVariant' | 'badgeNumber' | 'stripesDir'>;
   compact?: boolean;
+  variantSeed?: number;
 }) {
-  const spec = resolveTileSprite(cell);
+  const spec = resolveTileSprite(cell, variantSeed);
 
   return (
-    <div className="relative w-full h-full flex items-center justify-center overflow-hidden rounded-[inherit]">
+    <div
+      className={`relative w-full h-full flex items-center justify-center rounded-[inherit] ${
+        spec.hasCatEars ? 'overflow-visible' : 'overflow-hidden'
+      }`}
+    >
       <img
         src={spec.src}
         alt=""
         draggable={false}
-        className="w-full h-full object-cover select-none pointer-events-none"
+        className={`w-full h-full select-none pointer-events-none ${
+          spec.hasCatEars
+            ? 'object-contain origin-bottom scale-[1.02] drop-shadow-[0_2px_4px_rgba(0,0,0,0.62)]'
+            : 'object-cover'
+        }`}
         style={spec.filter ? { filter: spec.filter } : undefined}
       />
       {cell.motif === 'number' && !spec.hasBakedNumber && (
@@ -130,7 +140,7 @@ export const BoardView = forwardRef<HTMLDivElement, BoardViewProps>(function Boa
       ref={ref}
       onMouseLeave={onBoardLeave}
       data-testid="game-board"
-      className={`relative w-full aspect-square p-[18px] sm:p-[22px] ${shaking ? 'anim-board-shake' : ''}`}
+      className={`relative w-full aspect-square p-[13px] min-[400px]:p-[14px] sm:p-[20px] ${shaking ? 'anim-board-shake' : ''}`}
       style={{
         background: 'radial-gradient(circle at 50% 45%, #1c1916 0%, #110f0e 78%, #0a0908 100%)',
         borderRadius: '18px',
@@ -138,7 +148,10 @@ export const BoardView = forwardRef<HTMLDivElement, BoardViewProps>(function Boa
       }}
     >
       {/* 6x6 stone grid */}
-      <div className="grid grid-cols-6 grid-rows-6 gap-[3px] sm:gap-[4px] w-full h-full relative z-10">
+      <div
+        data-board-grid="true"
+        className="grid grid-cols-6 grid-rows-6 gap-[3px] min-[400px]:gap-[3.5px] sm:gap-[4px] w-full h-full relative z-10"
+      >
         {Array.from({ length: BOARD_SIZE }).map((_, r) =>
           Array.from({ length: BOARD_SIZE }).map((__, c) => {
             const key = cellKey(r, c);
@@ -205,25 +218,30 @@ export const BoardView = forwardRef<HTMLDivElement, BoardViewProps>(function Boa
                 </div>
 
                 {/* Occupied painted gothic cat stone block */}
-                {cell && pal && (
-                  <div
-                    className={`absolute flex items-center justify-center transition-transform duration-150 ${
-                      isClearing ? 'anim-clear-flash' : isRecent ? 'anim-pop-in' : ''
-                    }`}
-                    style={{
-                      top: cell.edges.top ? '-1px' : '0px',
-                      bottom: cell.edges.bottom ? '-1px' : '0px',
-                      left: cell.edges.left ? '-1px' : '0px',
-                      right: cell.edges.right ? '-1px' : '0px',
-                      zIndex: isClearing ? 15 : 5,
-                      borderRadius: getConnectedRadius(cell.edges, 8),
-                      boxShadow: [
-                        `0 3px 6px rgba(0,0,0,0.58)`,
-                        `0 0 0 1px ${resolveColorBorderHex(cell.color)}99`,
-                      ].join(', '),
-                    }}
-                  >
-                    <BlockCellArt cell={cell} />
+                {cell && pal && (() => {
+                  const seed = r * 11 + c * 17;
+                  const spriteMeta = resolveTileSprite(cell, seed);
+                  return (
+                    <div
+                      className={`absolute flex items-center justify-center transition-transform duration-150 ${
+                        isClearing ? 'anim-clear-flash' : isRecent ? 'anim-pop-in' : ''
+                      }`}
+                      style={{
+                        top: cell.edges.top ? '-1px' : '0px',
+                        bottom: cell.edges.bottom ? '-1px' : '0px',
+                        left: cell.edges.left ? '-1px' : '0px',
+                        right: cell.edges.right ? '-1px' : '0px',
+                        zIndex: isClearing ? 15 : spriteMeta.hasCatEars ? 8 : 5,
+                        borderRadius: getConnectedRadius(cell.edges, 8),
+                        boxShadow: spriteMeta.hasCatEars
+                          ? 'none'
+                          : [
+                              `0 3px 6px rgba(0,0,0,0.58)`,
+                              `0 0 0 1px ${resolveColorBorderHex(cell.color)}99`,
+                            ].join(', '),
+                      }}
+                    >
+                      <BlockCellArt cell={cell} variantSeed={seed} />
 
                     {/* Subtle connection bridge glow for multi-cell pieces */}
                     {cell.edges.right && (
@@ -255,8 +273,9 @@ export const BoardView = forwardRef<HTMLDivElement, BoardViewProps>(function Boa
                         {seal.remaining}
                       </span>
                     )}
-                  </div>
-                )}
+                    </div>
+                  );
+                })()}
 
                 {/* Clear-line telegraph highlight */}
                 {willClearLine && !isClearing && (

@@ -137,6 +137,38 @@ export function canPlacePiece(
   return true;
 }
 
+/**
+ * Finds the nearest valid anchor to a continuous ideal anchor (row, col),
+ * used for touch drag magnetic snapping and centered tap-to-place accuracy.
+ */
+export function findNearestValidAnchor(
+  board: (BoardCell | null)[][],
+  piece: TrayPiece,
+  idealRow: number,
+  idealCol: number,
+  maxDist = 1.45
+): { row: number; col: number } | null {
+  const roundedRow = Math.round(idealRow);
+  const roundedCol = Math.round(idealCol);
+  if (canPlacePiece(board, piece, roundedRow, roundedCol)) {
+    return { row: roundedRow, col: roundedCol };
+  }
+
+  let best: { row: number; col: number } | null = null;
+  let bestDist = maxDist;
+  for (let r = 0; r < BOARD_SIZE; r++) {
+    for (let c = 0; c < BOARD_SIZE; c++) {
+      if (!canPlacePiece(board, piece, r, c)) continue;
+      const dist = Math.hypot(r - idealRow, c - idealCol);
+      if (dist <= bestDist) {
+        bestDist = dist;
+        best = { row: r, col: c };
+      }
+    }
+  }
+  return best;
+}
+
 export function getPreviewClearedLines(
   board: (BoardCell | null)[][],
   piece: TrayPiece,

@@ -1,7 +1,7 @@
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { CAT_PALETTES, type TrayPiece } from '../game/types';
 import { cellKey, computeEdgesForPiece } from '../game/rules';
-import { resolveColorBorderHex, UI_SPRITES } from '../game/sprites';
+import { resolveColorBorderHex, resolveTileSprite, UI_SPRITES } from '../game/sprites';
 import { BlockCellArt, getConnectedRadius } from './BoardView';
 
 interface TrayViewProps {
@@ -45,6 +45,16 @@ export function PieceMiniPreview({
             bottom: false,
             left: false,
           };
+          const idSeed = piece.id.split('').reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+          const cellSeed = idSeed + r * 7 + c * 13;
+          const cellSpec = {
+            color: piece.color,
+            motif: sc.motif,
+            faceVariant: piece.faceVariant,
+            badgeNumber: piece.badgeNumber,
+            stripesDir: sc.stripesDir,
+          };
+          const spriteMeta = resolveTileSprite(cellSpec, cellSeed);
           return (
             <div
               key={k}
@@ -55,19 +65,13 @@ export function PieceMiniPreview({
                 marginBottom: edges.bottom ? '-1px' : 0,
                 marginLeft: edges.left ? '-1px' : 0,
                 marginRight: edges.right ? '-1px' : 0,
-                boxShadow: `0 2px 6px rgba(0,0,0,0.65), 0 0 0 1px ${bridgeColor}aa`,
+                zIndex: spriteMeta.hasCatEars ? 6 : 2,
+                boxShadow: spriteMeta.hasCatEars
+                  ? 'none'
+                  : `0 2px 6px rgba(0,0,0,0.65), 0 0 0 1px ${bridgeColor}aa`,
               }}
             >
-              <BlockCellArt
-                compact
-                cell={{
-                  color: piece.color,
-                  motif: sc.motif,
-                  faceVariant: piece.faceVariant,
-                  badgeNumber: piece.badgeNumber,
-                  stripesDir: sc.stripesDir,
-                }}
-              />
+              <BlockCellArt compact cell={cellSpec} variantSeed={cellSeed} />
             </div>
           );
         })
@@ -85,8 +89,32 @@ export function TrayView({
   onSelectSlot,
   onStartDrag,
 }: TrayViewProps) {
+  const trayRef = useRef<HTMLDivElement | null>(null);
+  const [trayWidth, setTrayWidth] = useState(380);
+
+  useEffect(() => {
+    const el = trayRef.current;
+    if (!el) return;
+    const update = () => {
+      if (el.clientWidth > 0) setTrayWidth(el.clientWidth);
+    };
+    update();
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(update);
+      ro.observe(el);
+      return () => ro.disconnect();
+    }
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  // Derive exact inner slot size from measured tray dock aspect ratio (299:93)
+  const slotW = (trayWidth * 0.87) / 3;
+  const slotH = (trayWidth * (93 / 299)) * 0.78;
+
   return (
     <div
+      ref={trayRef}
       data-testid="piece-tray"
       className="relative w-full aspect-[299/93] flex items-center px-[3.5%] py-[3%] gap-[2.8%] drop-shadow-[0_14px_26px_rgba(0,0,0,0.75)]"
     >
@@ -116,9 +144,9 @@ export function TrayView({
         const isBlocked = unplayableSlots.has(idx);
         const pal = CAT_PALETTES[piece.color];
 
-        // Scale nicely so 3-wide bars fit cleanly inside each carved stone slot
-        const maxDim = Math.max(piece.rows, piece.cols);
-        const cellSize = maxDim >= 3 ? 30 : maxDim === 2 ? 36 : 44;
+        const maxByWidth = (slotW * 0.86) / Math.max(1, piece.cols);
+        const maxByHeight = (slotH * 0.82) / Math.max(1, piece.rows);
+        const cellSize = Math.max(18, Math.min(54, Math.floor(Math.min(maxByWidth, maxByHeight))));
 
         return (
           <button

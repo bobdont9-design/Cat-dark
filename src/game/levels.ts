@@ -25,10 +25,10 @@ const HANDCRAFTED_LEVELS: LevelConfig[] = [
       { row: 0, col: 4, shapeId: 'corner_3_br', color: 'amber', faceVariant: 'lantern', badgeNumber: 3 },
       { row: 1, col: 2, shapeId: 'domino_h', color: 'sapphire', faceVariant: 'sleepy', badgeNumber: 4 },
       { row: 2, col: 1, shapeId: 'l_big_yellow', color: 'ochre', faceVariant: 'grin', badgeNumber: 7 },
-      { row: 2, col: 5, shapeId: 'domino_v_paw', color: 'rose', faceVariant: 'stitched' },
+      { row: 2, col: 0, shapeId: 'domino_v_paw', color: 'rose', faceVariant: 'stitched' },
       { row: 4, col: 0, shapeId: 'domino_v', color: 'amber', faceVariant: 'lantern', badgeNumber: 3 },
       { row: 4, col: 3, shapeId: 'domino_h_flip', color: 'rose', faceVariant: 'stitched' },
-      { row: 5, col: 3, shapeId: 'gem_1', color: 'verdigris', faceVariant: 'owl', badgeNumber: 8 },
+      { row: 5, col: 1, shapeId: 'gem_1', color: 'verdigris', faceVariant: 'owl', badgeNumber: 8 },
       { row: 4, col: 4, shapeId: 'corner_3_tl', color: 'verdigris', faceVariant: 'owl', badgeNumber: 8 },
     ],
     seals: [
@@ -90,7 +90,7 @@ export function getLevelConfig(level: number): LevelConfig {
   }
 
   const chapter = CHAPTER_NAMES[(safeLevel - 1) % CHAPTER_NAMES.length];
-  const targetScore = 980 + (safeLevel - 3) * 320;
+  const targetScore = 1850 + (safeLevel - 3) * 400;
   const rng = seededRandom(safeLevel * 7919);
 
   // Place deterministic seals ensuring board remains spacious and playable

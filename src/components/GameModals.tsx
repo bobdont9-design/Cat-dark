@@ -147,7 +147,15 @@ export function PauseModal({
   );
 }
 
-export function RulesModal({ onClose }: { onClose: () => void }) {
+export function RulesModal({
+  onClose,
+  level,
+  targetScore,
+}: {
+  onClose: () => void;
+  level?: number;
+  targetScore?: number;
+}) {
   return (
     <ModalFrame
       title="Правила"
@@ -156,23 +164,32 @@ export function RulesModal({ onClose }: { onClose: () => void }) {
       onClose={onClose}
     >
       <div className="text-left space-y-3 text-sm text-[#d9cbb2] leading-relaxed">
+        {targetScore !== undefined && (
+          <div
+            className="rounded-xl bg-[#191511] px-3.5 py-2.5 text-[#f4e2bc]"
+            style={{ boxShadow: 'inset 0 1px 0 rgba(235,196,122,0.2), 0 0 0 1px rgba(196,154,96,0.38)' }}
+          >
+            <strong className="text-[#f0c772]">Цель{level ? ` уровня ${level}` : ''}:</strong> наберите{' '}
+            <span className="tabular-nums font-bold">{targetScore}</span> очков на шкале прогресса, чтобы открыть следующий уровень.
+          </div>
+        )}
         <p>
-          <strong className="text-[#ebc47a]">1. Ставьте котов на поле:</strong> перетаскивайте или выбирайте каменные фигуры из нижнего лотка и размещайте их на сетке 6×6.
+          <strong className="text-[#ebc47a]">1. Ставьте котов на поле:</strong> перетаскивайте фигуру (на телефоне она держится над пальцем и примагничивается) или выбирайте в лотке и нажимайте на клетку 6×6.
         </p>
         <p>
           <strong className="text-[#ebc47a]">2. Очищайте линии:</strong> полностью заполненный ряд или столбец исчезает и приносит комбо-очки.
         </p>
         <p>
-          <strong className="text-[#ebc47a]">3. Ломайте печати:</strong> на некоторых клетках лежат рунные печати. Очистка линии через печать снимает её заряд и даёт большой бонус.
+          <strong className="text-[#ebc47a]">3. Ломайте печати:</strong> очистка линии через рунную печать снимает её заряд и даёт большой бонус.
         </p>
         <p>
-          <strong className="text-[#ebc47a]">4. Берегите лапки:</strong> если ходов не останется, одна лапка-жизнь автоматически вызовет разлом и очистит самую заполненную линию.
+          <strong className="text-[#ebc47a]">4. Берегите лапки:</strong> если ходов не останется, одна лапка вызовет разлом самой заполненной линии. После проигрыша очки за уже пройденные уровни сохраняются.
         </p>
       </div>
       <button
         type="button"
         onClick={onClose}
-        className="mt-6 w-full py-3 rounded-xl font-semibold text-base bg-[#8f4c24] hover:bg-[#a85b2c] text-[#fff4de] transition-colors cursor-pointer"
+        className="mt-5 w-full py-3 rounded-xl font-semibold text-base bg-[#8f4c24] hover:bg-[#a85b2c] text-[#fff4de] transition-colors cursor-pointer"
         style={{ boxShadow: 'inset 0 1px 0 rgba(255,214,158,0.35), 0 0 0 1px rgba(196,154,96,0.45)' }}
       >
         Понятно
@@ -250,6 +267,7 @@ export function GameOverModal({
   chapter,
   progress,
   score,
+  keptScore = 0,
   bestScore,
   onRetry,
   onToTitle,
@@ -258,6 +276,7 @@ export function GameOverModal({
   chapter: string;
   progress: number;
   score: number;
+  keptScore?: number;
   bestScore: number;
   onRetry: () => void;
   onToTitle: () => void;
@@ -268,7 +287,7 @@ export function GameOverModal({
       subtitle={`${chapter} · Уровень ${level}`}
       medallion={UI_SPRITES.medallionRuby}
     >
-      <div className="grid grid-cols-3 gap-2 mb-5">
+      <div className="grid grid-cols-3 gap-2 mb-3">
         <div className="rounded-xl bg-[#141210] py-2.5 px-2" style={{ boxShadow: 'inset 0 1px 4px rgba(0,0,0,0.65)' }}>
           <div className="text-[11px] text-[#9e8e76]">Прогресс</div>
           <div className="font-display text-2xl font-bold text-[#e09d9d] tabular-nums">{progress}%</div>
@@ -282,6 +301,13 @@ export function GameOverModal({
           <div className="font-display text-2xl font-bold text-[#e8dcc6] tabular-nums">{bestScore}</div>
         </div>
       </div>
+
+      {keptScore > 0 && (
+        <p className="text-xs text-[#cbb592] mb-4 tabular-nums">
+          За пройденные уровни сохранено: <strong className="text-[#f2d699]">{keptScore}</strong> очк.
+        </p>
+      )}
+      {keptScore <= 0 && <div className="mb-2" />}
 
       <div className="flex flex-col gap-2.5">
         <button

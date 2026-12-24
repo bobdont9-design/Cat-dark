@@ -40,6 +40,31 @@ test('all handcrafted levels have in-bounds non-overlapping preset blocks and se
   }
 });
 
+test('no level starts with a pre-filled row or column and targetScore strictly increases', () => {
+  let prevTarget = 0;
+  for (let lvl = 1; lvl <= 10; lvl++) {
+    const cfg = getLevelConfig(lvl);
+    assert.ok(
+      cfg.targetScore > prevTarget,
+      `level ${lvl} targetScore (${cfg.targetScore}) must exceed level ${lvl - 1} (${prevTarget})`
+    );
+    prevTarget = cfg.targetScore;
+
+    const { board } = buildLevelState(cfg);
+    for (let r = 0; r < BOARD_SIZE; r++) {
+      assert.equal(
+        board[r].every((c) => c !== null),
+        false,
+        `level ${lvl} row ${r} must not start full`
+      );
+    }
+    for (let c = 0; c < BOARD_SIZE; c++) {
+      const colFull = Array.from({ length: BOARD_SIZE }, (_, r) => board[r][c]).every((cell) => cell !== null);
+      assert.equal(colFull, false, `level ${lvl} col ${c} must not start full`);
+    }
+  }
+});
+
 test('buildLevelState loads level 1 preset blocks and numbered seals cleanly', () => {
   const cfg = getLevelConfig(1);
   const { board, seals } = buildLevelState(cfg);
