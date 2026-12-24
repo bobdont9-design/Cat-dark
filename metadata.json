@@ -1,0 +1,6 @@
+{
+  "name": "Тени Лап — Мрачная головоломка с котами",
+  "description": "Мрачная готическая головоломка 6×6 с витражными котами-полимино, печатями, комбо и атмосферным звуком.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
